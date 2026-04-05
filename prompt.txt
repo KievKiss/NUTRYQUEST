@@ -1,0 +1,191 @@
+Atualize a implementação atual para NÃO utilizar mais base própria de alimentos.
+
+Quero que toda a funcionalidade de alimentos e nutrição passe a usar uma API externa existente, especificamente o Open Food Facts.
+
+==============================
+OBJETIVO
+========
+
+Implementar integração com Open Food Facts para:
+
+* buscar alimentos por nome
+* buscar alimentos por código de barras
+* obter tabela nutricional completa
+
+NÃO quero mais:
+
+* ingestão de dados USDA
+* banco local de alimentos
+* scripts de importação
+
+A API externa será a fonte principal de dados.
+
+==============================
+API UTILIZADA
+=============
+
+Open Food Facts API:
+
+Busca por barcode:
+GET https://world.openfoodfacts.org/api/v2/product/{barcode}.json
+
+Busca por nome:
+GET https://world.openfoodfacts.org/cgi/search.pl?search_terms={query}&search_simple=1&json=1
+
+==============================
+FUNCIONALIDADES
+===============
+
+1. BUSCA DE ALIMENTOS
+
+Criar endpoint:
+
+GET /foods?search=
+
+Fluxo:
+
+* Receber query do usuário
+* Chamar Open Food Facts
+* Normalizar resposta
+* Retornar lista com:
+
+  * id (usar barcode como id)
+  * name
+  * brand
+  * image
+  * kcal
+  * protein
+  * carbs
+  * fat
+
+==============================
+
+2. BUSCA POR CÓDIGO DE BARRAS
+
+Criar endpoint:
+
+GET /foods/barcode/:barcode
+
+Fluxo:
+
+* Receber barcode
+* Chamar Open Food Facts
+* Se encontrado:
+
+  * retornar dados completos
+* Se não encontrado:
+
+  * retornar 404
+
+==============================
+
+3. NORMALIZAÇÃO DOS DADOS
+
+Open Food Facts retorna dados inconsistentes, então:
+
+Criar camada de transformação:
+
+* kcal → nutriments["energy-kcal_100g"]
+* protein → nutriments["proteins_100g"]
+* carbs → nutriments["carbohydrates_100g"]
+* fat → nutriments["fat_100g"]
+
+Garantir fallback para 0 quando não existir
+
+==============================
+
+4. CÁLCULO POR QUANTIDADE
+
+Criar endpoint:
+
+GET /foods/:id/nutrition?grams=100
+
+* Buscar alimento via barcode
+* Calcular proporcional:
+
+resultado = (valor_por_100g / 100) * grams
+
+Retornar:
+
+* kcal
+* protein
+* carbs
+* fat
+
+==============================
+
+5. CADASTRO MANUAL DE ALIMENTO
+
+Se o alimento não for encontrado:
+
+Criar funcionalidade de cadastro manual:
+
+POST /user-foods
+
+Campos:
+
+* name
+* brand (opcional)
+* calories
+* protein
+* carbs
+* fat
+* serving_grams
+
+Criar também:
+GET /user-foods
+GET /user-foods/:id
+
+Esses dados PODEM ser armazenados no banco (somente user foods)
+
+==============================
+REGRAS IMPORTANTES
+==================
+
+* NÃO criar tabela foods global
+* NÃO armazenar catálogo externo
+* Apenas user_foods ficam no banco
+* Criar service separado:
+
+  * openFoodFacts.service.ts
+
+==============================
+ESTRUTURA
+=========
+
+/src
+/modules
+/food
+food.controller.ts
+food.service.ts
+openFoodFacts.service.ts
+/user-food
+userFood.controller.ts
+userFood.service.ts
+userFood.model.ts
+
+==============================
+EXTRAS IMPORTANTES
+==================
+
+* Tratar erros da API externa
+* Timeout e retry básico
+* Cache opcional em memória (curto prazo)
+* Logs de chamadas externas
+
+==============================
+OBJETIVO FINAL
+==============
+
+Quero um backend funcional que:
+
+* busque alimentos reais via código de barras
+* permita busca por nome
+* calcule macros por quantidade
+* permita cadastro manual quando necessário
+
+NÃO simplifique.
+NÃO use base própria.
+NÃO faça mock.
+
+Integrar isso diretamente no projeto atual.

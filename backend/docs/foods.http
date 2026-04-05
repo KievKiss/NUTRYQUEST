@@ -1,0 +1,55 @@
+### Login demo
+POST http://localhost:3001/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo@nutryquest.app",
+  "password": "Demo1234!"
+}
+
+### Buscar alimentos por alias
+GET http://localhost:3001/api/foods?search=arroz&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Compatibilidade com busca antiga
+GET http://localhost:3001/api/foods/search?q=feijao&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Detalhes do alimento por barcode
+GET http://localhost:3001/api/foods/3017620422003
+Authorization: Bearer {{accessToken}}
+
+### Nutricao proporcional
+GET http://localhost:3001/api/foods/3017620422003/nutrition?grams=150
+Authorization: Bearer {{accessToken}}
+
+### Buscar por codigo de barras
+GET http://localhost:3001/api/foods/barcode/3017620422003
+Authorization: Bearer {{accessToken}}
+
+### Criar alimento do usuario
+POST http://localhost:3001/api/user-foods
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Wrap caseiro de frango",
+  "brand": "Casa",
+  "servingDescription": "1 unidade",
+  "servingGrams": 140,
+  "calories": 320,
+  "protein": 24,
+  "carbs": 28,
+  "fat": 11,
+  "fiber": 4,
+  "sodium": 380,
+  "aliases": ["wrap frango"]
+}
+
+### Listar alimentos do usuario
+GET http://localhost:3001/api/user-foods?search=wrap&pageSize=10
+Authorization: Bearer {{accessToken}}
+
+### Detalhes do alimento do usuario
+GET http://localhost:3001/api/user-foods/{{userFoodId}}
+Authorization: Bearer {{accessToken}}

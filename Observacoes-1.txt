@@ -1,0 +1,25 @@
+Observações:
+
+1 -Ao preenhcer o E-mail de forma erronea não aparece nenhuma mensagem que esta errado exemplo ke@vin@gmail.com ou qualquer outra forma.
+
+2 - Ao preencher a senha no confirmar a senha eu preciso que tenha o olho para a pessoar confirmar a senha que esta digitando.
+
+3 -Senha@123
+
+4 - Onboarding
+A - no step 'Preferências Alimentares' adicionar uma opção "Não tenho preferencia" 
+B - no step 'Restrições Alimentares' adicionar uma opção "Não tenho restrições alimentares" e 'outro' para a pessoa digitar
+
+5 - O Projeto deve indicar para a pessoa o tipo de dieta recomendado de acordo as suas respostas
+
+6 - A pessoa deve apenas confirmar se concorda com a dieta
+
+7 - Se a pessoa trocar de Dieta deixe claro que ela perderá pontos, mas só depois de trocar 3x
+
+8 - O Campo Gamificação ficar melhor se fosse "Meus pontos"
+
+9 - No perfil da pessoas indique ela a adicioanar uma foto de perfil e um apelido para ser encontrado por amigos
+
+10 - No campo amigo o ideal seria o usuario ter um codigo de amigo para adicionar ou escrever o nome do amigo e aparece uma lista de pesoas com nickname, assim não será necessário passar o E-mail, já que ninguem sabe o e-mail de ninguem 
+
+11- Ao clicar em adicionar refeição a lista é pequena, preciso de utilizar uma API USDA FoodData Central API mas de uma forma que o brasileiro entenda

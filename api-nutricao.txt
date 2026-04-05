@@ -1,0 +1,311 @@
+Crie uma API completa de alimentos e nutrição integrada ao meu projeto atual.
+
+==============================
+OBJETIVO
+========
+
+Quero uma API própria para gerenciar alimentos, calorias (kcal), macronutrientes e micronutrientes, sem depender diretamente de APIs externas no runtime.
+
+A API deve usar como base o USDA FoodData Central (dados públicos) e armazenar os dados localmente no banco.
+
+A API deve ser pronta para produção, com arquitetura limpa, escalável e organizada.
+
+IMPORTANTE:
+
+* NÃO usar IA para o usuário final
+* NÃO depender de API externa em tempo real (usar apenas ingestão inicial)
+* Código limpo, sem pseudo-código
+* Seguir boas práticas de backend (clean architecture)
+
+==============================
+BASE DE DADOS
+=============
+
+Utilizar USDA FoodData Central como fonte principal de dados nutricionais.
+
+Referência:
+
+* API possui endpoints de busca e detalhes por alimento ([Banco de Dados de Alimentos do USDA][1])
+* Dados incluem calorias, proteína, carboidratos, gordura, vitaminas e minerais
+* Dados são públicos (CC0), podendo ser armazenados localmente ([Banco de Dados de Alimentos do USDA][2])
+
+Criar um processo de ingestão (script ou job) que:
+
+1. Consuma a API do USDA
+2. Normalize os dados
+3. Salve no banco de dados local
+
+==============================
+TECNOLOGIA
+==========
+
+Usar stack compatível com meu projeto atual (seguir padrão já existente).
+
+Sugestão padrão (se não houver conflito):
+
+* Node.js + TypeScript
+* Express ou Fastify
+* PostgreSQL
+* Prisma ou ORM equivalente
+
+==============================
+MODELAGEM DO BANCO
+==================
+
+Criar tabelas estruturadas:
+
+foods
+
+* id
+* name
+* description
+* source (USDA)
+* external_id (fdcId)
+* created_at
+
+nutrients
+
+* id
+* name (Protein, Fat, Carbs, Energy, etc)
+* unit (g, mg, kcal)
+
+food_nutrients
+
+* id
+* food_id
+* nutrient_id
+* value
+
+food_portions
+
+* id
+* food_id
+* description (ex: "100g", "1 cup")
+* gram_weight
+
+food_aliases
+
+* id
+* food_id
+* alias (ex: arroz, arroz branco, rice)
+
+==============================
+FUNCIONALIDADES DA API
+======================
+
+Criar endpoints REST:
+
+GET /foods?search=
+
+* busca alimentos por nome (com suporte a alias)
+
+GET /foods/:id
+
+* retorna detalhes do alimento
+
+GET /foods/:id/nutrition?grams=100
+
+* retorna:
+
+  * kcal
+  * proteínas
+  * carboidratos
+  * gorduras
+  * micronutrientes
+  * cálculo proporcional por gramas
+
+POST /foods
+
+* criar alimento manual (fallback interno)
+
+==============================
+REGRAS IMPORTANTES
+==================
+
+* Sempre retornar valores padronizados por 100g e também proporcional
+* Converter nutrientes para estrutura simples:
+
+  * kcal
+  * protein
+  * carbs
+  * fat
+* Manter todos micronutrientes disponíveis
+
+==============================
+BUSCA INTELIGENTE
+=================
+
+Implementar busca tolerante:
+
+* lowercase
+* remover acentos
+* usar aliases
+
+Exemplo:
+"arroz" → encontra "white rice cooked"
+
+==============================
+INGESTÃO DE DADOS
+=================
+
+Criar script separado:
+
+/scripts/import-usda.ts
+
+Função:
+
+* buscar alimentos via API USDA
+* salvar no banco
+* evitar duplicação
+* permitir rodar incrementalmente
+
+Exemplo endpoint USDA:
+https://api.nal.usda.gov/fdc/v1/foods/{id} ([Apipheny][3])
+
+==============================
+ESTRUTURA DO PROJETO
+====================
+
+Seguir estrutura:
+
+/src
+/modules
+/food
+food.controller.ts
+food.service.ts
+food.repository.ts
+food.model.ts
+/database
+/scripts
+
+==============================
+EXTRAS (IMPORTANTE)
+===================
+
+* Criar validação com Zod ou similar
+* Criar seed inicial
+* Criar exemplos de request/response
+* Criar tratamento de erros
+* Criar logs básicos
+
+==============================
+RESULTADO ESPERADO
+==================
+
+Quero um backend funcional que:
+
+* já consiga buscar alimentos
+* calcular macros por quantidade
+* servir como base para app tipo MyFitnessPal
+* seja facilmente escalável
+
+NÃO simplifique.
+NÃO faça versão demo.
+Quero algo pronto para evoluir para produção.
+
+[1]: https://fdc.nal.usda.gov/api-guide?utm_source=chatgpt.com "FoodData Central API Guide"
+[2]: https://fdc.nal.usda.gov/?utm_source=chatgpt.com "USDA FoodData Central"
+[3]: https://apipheny.io/fooddata-central-api/?utm_source=chatgpt.com "Connect FoodData Central API To Google Sheets [USDA]"
+
+#NOVAS INFORMAÇÕES
+
+A implementação atual adicionou apenas 58 alimentos, o que é insuficiente.
+
+Quero expandir a base para o máximo possível que faça sentido para um produto real, sem poluir a busca com lixo ou duplicidade excessiva.
+
+Ajuste a arquitetura para trabalhar em 3 camadas de catálogo:
+
+1. CATÁLOGO BASE INTERNO
+
+* Importar muito mais alimentos do USDA FoodData Central
+* Não limitar a ingestão a uma pequena amostra
+* Incluir:
+
+  * Foundation Foods
+  * SR Legacy
+  * FNDDS / Survey Foods se aplicável
+  * Branded Foods com filtros de qualidade
+* Criar ingestão paginada e incremental
+* Evitar duplicados por nome normalizado + marca + barcode + external_id
+* Criar opção de importar em massa via script/job
+* Salvar source_dataset para cada item
+
+2. CATÁLOGO DE PRODUTOS DE MERCADO POR CÓDIGO DE BARRAS
+
+* Adicionar integração com uma fonte de barcode de alimentos
+* Estruturar para suportar:
+
+  * barcode
+  * brand
+  * serving size
+  * kcal
+  * macros
+  * micronutrientes quando existirem
+* Criar endpoint:
+
+  * GET /foods/barcode/:barcode
+* Quando o produto for encontrado externamente, permitir:
+
+  * retornar direto
+  * opcionalmente persistir no banco local como cache interno
+* Preparar a integração primeiro para Open Food Facts ou provedor equivalente
+* Deixar arquitetura pronta para adicionar outro provider depois
+
+3. ALIMENTOS CRIADOS PELO USUÁRIO
+
+* Se o usuário não encontrar o alimento, ele deve conseguir cadastrar manualmente
+* Criar tabela própria para user_foods
+* Campos mínimos:
+
+  * user_id
+  * name
+  * brand (opcional)
+  * barcode (opcional)
+  * serving_description
+  * serving_grams
+  * calories
+  * protein
+  * carbs
+  * fat
+  * fiber (opcional)
+  * sodium (opcional)
+  * sugar (opcional)
+  * notes (opcional)
+* Criar endpoints:
+
+  * POST /user-foods
+  * GET /user-foods
+  * GET /user-foods/:id
+  * PUT /user-foods/:id
+  * DELETE /user-foods/:id
+
+REGRAS IMPORTANTES
+
+* Não quero mais uma ingestão mínima de demonstração
+* Quero ingestão robusta, paginada, incremental e configurável
+* Criar variáveis para limitar por dataset, páginas, batch size e modo full import
+* Criar busca unificada que combine:
+
+  * foods internos
+  * branded foods
+  * user_foods do usuário
+* Na resposta da busca, informar origem:
+
+  * usda
+  * branded
+  * barcode
+  * user
+* Criar aliases e normalização PT-BR
+* Remover acentos e padronizar lowercase
+* Melhorar relevância para alimentos comuns
+
+OBJETIVO FINAL
+Quero uma base grande e útil de alimentos, cobrindo:
+
+* alimentos genéricos
+* industrializados de mercado por código de barras
+* alimentos personalizados cadastrados pelo usuário
+
+Não gere versão simplificada.
+Não faça demo pequena.
+Implemente isso no projeto atual, aproveitando a estrutura já existente.

@@ -1,0 +1,410 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  ACTIVE
+  VERY_ACTIVE
+}
+
+enum GoalType {
+  WEIGHT_LOSS
+  MUSCLE_GAIN
+  DEFINITION
+  RECOMPOSITION
+}
+
+enum DietStrategy {
+  CONSERVATIVE
+  MODERATE
+  AGGRESSIVE
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELED
+}
+
+enum RankingScope {
+  GLOBAL
+  FRIENDS
+}
+
+enum AchievementCode {
+  FIRST_MEAL
+  WEEK_STREAK
+  PERFECT_DAY
+  MONTH_WARRIOR
+  PROTEIN_MASTER
+  EARLY_BIRD
+  SOCIAL_BUTTERFLY
+  TOP_10
+}
+
+model User {
+  id                    String               @id @default(cuid())
+  fullName              String
+  nickname              String?              @unique
+  email                 String               @unique
+  friendCode            String               @unique
+  passwordHash          String
+  avatarUrl             String?
+  scoreBalanceAdjustment Int                 @default(0)
+  timezone              String               @default("America/Sao_Paulo")
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  profile               UserProfile?
+  sessions              UserSession[]
+  passwordResets        PasswordResetToken[]
+  dietPlans             DietPlan[]
+  mealTemplates         MealTemplate[]
+  mealLogs              MealLog[]
+  userFoods             UserFood[]
+  favoriteMeals         FavoriteMeal[]
+  dailyProgress         DailyProgress[]
+  dailyScores           DailyScore[]
+  weightLogs            WeightLog[]
+  sentFriendRequests    FriendRequest[]      @relation("FriendRequestSender")
+  receivedFriendRequests FriendRequest[]     @relation("FriendRequestReceiver")
+  friendships           Friendship[]         @relation("FriendshipUser")
+  friendOf              Friendship[]         @relation("FriendshipFriend")
+  achievements          UserAchievement[]
+  rankingSnapshots      RankingSnapshot[]
+}
+
+model UserProfile {
+  id                    String         @id @default(cuid())
+  userId                String         @unique
+  age                   Int
+  gender                Gender
+  heightCm              Float
+  currentWeightKg       Float
+  goal                  GoalType
+  activityLevel         ActivityLevel
+  restrictions          String[]
+  preferences           String[]
+  targetMealsPerDay     Int            @default(3)
+  dietSwitchCount       Int            @default(0)
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  user                  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserSession {
+  id               String   @id @default(cuid())
+  userId           String
+  refreshTokenHash String
+  expiresAt        DateTime
+  userAgent        String?
+  ipAddress        String?
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MealTemplate {
+  id                String                 @id @default(cuid())
+  userId            String
+  name              String
+  scheduledTime     String
+  position          Int
+  isActive          Boolean                @default(true)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealLogs          MealLog[]
+  dietDistributions DietPlanDistribution[]
+
+  @@unique([userId, position])
+}
+
+model DietPlan {
+  id                 String                 @id @default(cuid())
+  userId             String
+  strategy           DietStrategy
+  goal               GoalType
+  estimatedBmr       Int
+  estimatedTdee      Int
+  targetCalories     Int
+  targetProteinGrams Float
+  targetCarbsGrams   Float
+  targetFatGrams     Float
+  adjustmentPercent  Float
+  description        String
+  isSelected         Boolean                @default(false)
+  selectedAt         DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  distributions      DietPlanDistribution[]
+  dailyProgress      DailyProgress[]
+}
+
+model DietPlanDistribution {
+  id           String       @id @default(cuid())
+  dietPlanId   String
+  mealTemplateId String
+  position     Int
+  calories     Int
+  proteinGrams Float
+  carbsGrams   Float
+  fatGrams     Float
+  dietPlan     DietPlan     @relation(fields: [dietPlanId], references: [id], onDelete: Cascade)
+  mealTemplate MealTemplate @relation(fields: [mealTemplateId], references: [id], onDelete: Cascade)
+
+  @@unique([dietPlanId, mealTemplateId])
+}
+
+model UserFood {
+  id                 String          @id @default(cuid())
+  userId             String
+  name               String
+  normalizedName     String
+  brand              String?
+  normalizedBrand    String?
+  barcode            String?
+  servingDescription String
+  servingGrams       Float
+  calories           Float
+  proteinGrams       Float
+  carbsGrams         Float
+  fatGrams           Float
+  fiberGrams         Float?
+  sodiumMg           Float?
+  sugarGrams         Float?
+  notes              String?
+  metadata           Json?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aliases            UserFoodAlias[]
+  mealItems          MealItem[]
+
+  @@index([userId, normalizedName])
+  @@index([barcode])
+  @@index([normalizedName, normalizedBrand])
+  @@map("user_foods")
+}
+
+model UserFoodAlias {
+  id              String   @id @default(cuid())
+  userFoodId      String
+  alias           String
+  normalizedAlias String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  userFood        UserFood @relation(fields: [userFoodId], references: [id], onDelete: Cascade)
+
+  @@unique([userFoodId, normalizedAlias])
+  @@index([normalizedAlias])
+  @@map("user_food_aliases")
+}
+
+model MealLog {
+  id                   String    @id @default(cuid())
+  userId               String
+  mealTemplateId       String?
+  duplicatedFromId     String?
+  loggedAt             DateTime
+  mealNameSnapshot     String
+  scheduledTimeSnapshot String?
+  notes                String?
+  totalCalories        Float     @default(0)
+  totalProteinGrams    Float     @default(0)
+  totalCarbsGrams      Float     @default(0)
+  totalFatGrams        Float     @default(0)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mealTemplate         MealTemplate? @relation(fields: [mealTemplateId], references: [id], onDelete: SetNull)
+  duplicatedFrom       MealLog?  @relation("MealLogDuplicate", fields: [duplicatedFromId], references: [id], onDelete: SetNull)
+  duplicates           MealLog[] @relation("MealLogDuplicate")
+  items                MealItem[]
+
+  @@index([userId, loggedAt])
+}
+
+model FavoriteMeal {
+  id                String   @id @default(cuid())
+  userId            String
+  name              String
+  notes             String?
+  items             Json
+  totalCalories     Float
+  totalProteinGrams Float
+  totalCarbsGrams   Float
+  totalFatGrams     Float
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MealItem {
+  id               String         @id @default(cuid())
+  mealLogId        String
+  userFoodId       String?
+  externalFoodId   String?
+  foodNameSnapshot String
+  brandSnapshot    String?
+  quantity         Float
+  unit             String
+  servingSize      Float
+  calories         Float
+  proteinGrams     Float
+  carbsGrams       Float
+  fatGrams         Float
+  metadata         Json?
+  createdAt        DateTime       @default(now())
+  mealLog          MealLog        @relation(fields: [mealLogId], references: [id], onDelete: Cascade)
+  userFood         UserFood?      @relation(fields: [userFoodId], references: [id], onDelete: SetNull)
+}
+
+model DailyProgress {
+  id                  String    @id @default(cuid())
+  userId              String
+  dietPlanId          String?
+  date                DateTime  @db.Date
+  targetCalories      Int
+  consumedCalories    Float     @default(0)
+  targetProteinGrams  Float
+  consumedProteinGrams Float    @default(0)
+  targetCarbsGrams    Float
+  consumedCarbsGrams  Float     @default(0)
+  targetFatGrams      Float
+  consumedFatGrams    Float     @default(0)
+  mealsCompleted      Int       @default(0)
+  totalMeals          Int       @default(0)
+  adherencePercentage Int       @default(0)
+  mealBreakdown       Json?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dietPlan            DietPlan? @relation(fields: [dietPlanId], references: [id], onDelete: SetNull)
+  dailyScore          DailyScore?
+
+  @@unique([userId, date])
+}
+
+model DailyScore {
+  id               String        @id @default(cuid())
+  userId           String
+  progressId       String        @unique
+  date             DateTime      @db.Date
+  score            Int
+  weeklyScore      Int
+  consistencyBonus Int
+  level            Int
+  streakCount      Int
+  breakdown        Json?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progress         DailyProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  userId    String
+  loggedAt  DateTime @db.Date
+  weightKg  Float
+  notes     String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loggedAt])
+}
+
+model AchievementDefinition {
+  id               String            @id @default(cuid())
+  code             AchievementCode   @unique
+  name             String
+  description      String
+  icon             String
+  points           Int
+  criteria         Json?
+  createdAt        DateTime          @default(now())
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id            String                @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime              @default(now())
+  progress      Int                   @default(100)
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   AchievementDefinition @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model FriendRequest {
+  id          String              @id @default(cuid())
+  requesterId String
+  receiverId  String
+  status      FriendRequestStatus @default(PENDING)
+  createdAt   DateTime            @default(now())
+  respondedAt DateTime?
+  requester   User                @relation("FriendRequestSender", fields: [requesterId], references: [id], onDelete: Cascade)
+  receiver    User                @relation("FriendRequestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, receiverId])
+}
+
+model Friendship {
+  id        String   @id @default(cuid())
+  userId    String
+  friendId  String
+  createdAt DateTime @default(now())
+  user      User     @relation("FriendshipUser", fields: [userId], references: [id], onDelete: Cascade)
+  friend    User     @relation("FriendshipFriend", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId])
+}
+
+model RankingSnapshot {
+  id              String       @id @default(cuid())
+  scope           RankingScope
+  referenceUserId String       @default("GLOBAL")
+  userId          String
+  periodStart     DateTime     @db.Date
+  periodEnd       DateTime     @db.Date
+  score           Int
+  rank            Int
+  streak          Int
+  createdAt       DateTime     @default(now())
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([scope, referenceUserId, userId, periodStart, periodEnd])
+  @@index([scope, periodStart, periodEnd, rank])
+}
